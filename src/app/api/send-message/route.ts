@@ -2,17 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
+import { messageSchema } from "@/schemas/messageSchema";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 const SEND_MESSAGE_RATE_LIMIT = { limit: 15, windowMs: 60 * 1000 };
 
-const sendMessageSchema = z.object({
+const sendMessageSchema = messageSchema.extend({
   username: z.string().trim().min(1, "Username is required"),
-  content: z
-    .string()
-    .trim()
-    .min(1, "Message cannot be empty")
-    .max(500, "Message must be no longer than 500 characters"),
 });
 
 function escapeRegex(value: string): string {
@@ -79,7 +75,7 @@ export async function POST(request: Request) {
     if (!user.isAcceptingMessages) {
       return NextResponse.json(
         { success: false, message: "User is not accepting messages" },
-        { status: 409 }
+        { status: 403 }
       );
     }
 
