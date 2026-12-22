@@ -4,6 +4,11 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 
+const nextAuthSecret = process.env.NEXTAUTH_SECRET;
+if (process.env.NODE_ENV === "production" && !nextAuthSecret) {
+  console.error("NEXTAUTH_SECRET environment variable is not defined");
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -47,7 +52,7 @@ export const authOptions: NextAuthOptions = {
 
           // ✅ RETURN PLAIN OBJECT (IMPORTANT)
           return {
-            id: user._id.toString(),
+            id: String(user._id),
             username: user.username,
             email: user.email,
             isVerified: user.isVerified,
@@ -92,5 +97,5 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
 
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: nextAuthSecret,
 };
