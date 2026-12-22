@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
+import { signInSchema } from "@/schemas/signInSchema";
 
 const nextAuthSecret = process.env.NEXTAUTH_SECRET;
 if (process.env.NODE_ENV === "production" && !nextAuthSecret) {
@@ -19,61 +20,68 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        try {
-          if (!credentials?.identifier || !credentials?.password) {
-            return null;
-          }
-
-          await dbConnect();
-
-          const user = await UserModel.findOne({
-            $or: [
-              { email: credentials.identifier },
-              { username: credentials.identifier },
-            ],
-          });
-
-          if (!user) {
-            return null;
-          }
-
-          if (!user.isVerified) {
-            return null;
-          }
-
-          const isPasswordCorrect = await bcrypt.compare(
-            credentials.password,
-            user.password
-          );
-
-          if (!isPasswordCorrect) {
-            return null;
-          }
-
-          // ✅ RETURN PLAIN OBJECT (IMPORTANT)
-          return {
-            id: String(user._id),
-            username: user.username,
-            email: user.email,
-            isVerified: user.isVerified,
-            isAcceptingMessages: user.isAcceptingMessages,
-          };
-        } catch (error) {
-          console.error("Authorize error:", error);
-          return null; // ✅ NEVER THROW
+        const parsed = signInSchema.safeParse(credentials);
+        if (!parsed.success) {
+          return null;
         }
+
+        const identifier = parsed.data.identifier.trim();
+        const { password } = parsed.data;
+
+        try {
+          await dbConnect();
+        } catch (error) {
+          console.error("Authorize DB error:", error);
+          throw new Error("Unable to sign in right now. Please try again.");
+        }
+
+        const user = await UserModel.findOne({
+          $or: [
+            { email: identifier.toLowerCase() },
+            { username: identifier },
+          ],
+        });
+
+        if (!user) {
+          return null;
+        }
+
+        if (!user.isVerified) {
+          throw new Error("Please verify your account before signing in");
+        }
+
+        const isPasswordCorrect = await bcrypt.compare(password, user.password);
+        if (!isPasswordCorrect) {
+          return null;
+        }
+
+        return {
+          id: String(user._id),
+          username: user.username,
+          email: user.email,
+          isVerified: user.isVerified,
+          isAcceptingMessages: user.isAcceptingMessages,
+        };
       },
     }),
   ],
 
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token._id = user.id;
         token.username = user.username;
         token.isVerified = user.isVerified;
         token.isAcceptingMessages = user.isAcceptingMessages;
       }
+
+      if (
+        trigger === "update" &&
+        typeof session?.isAcceptingMessages === "boolean"
+      ) {
+        token.isAcceptingMessages = session.isAcceptingMessages;
+      }
+
       return token;
     },
 
