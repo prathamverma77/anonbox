@@ -78,12 +78,17 @@ export async function GET(request: Request) {
       );
     }
 
-    // Sort messages newest first
-    const messages = [...user.messages].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() -
-        new Date(a.createdAt).getTime()
-    );
+    // Sort messages newest first and serialize strictly to Message DTO
+    const messages = [...user.messages]
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
+      .map((m) => ({
+        _id: String(m._id),
+        content: m.content,
+        createdAt: new Date(m.createdAt).toISOString(),
+      }));
 
     return NextResponse.json(
       {
