@@ -1,84 +1,73 @@
-// import UserModel from '@/model/User';
-// import dbConnect from '@/lib/dbConnect';
-// import { Message } from '@/model/User';
-
-// export async function POST(request: Request) {
-//   await dbConnect();
-//   const { username, content } = await request.json();
-
-//   try {
-//     const user = await UserModel.findOne({ username }).exec();
-
-//     if (!user) {
-//       return Response.json(
-//         { message: 'User not found', success: false },
-//         { status: 404 }
-//       );
-//     }
-
-//     // Check if the user is accepting messages
-//     if (!user.isAcceptingMessages) {
-//       return Response.json(
-//         { message: 'User is not accepting messages', success: false },
-//         { status: 403 } // 403 Forbidden status
-//       );
-//     }
-
-//     const newMessage = { content, createdAt: new Date() };
-
-//     // Push the new message to the user's messages array
-//     user.messages.push(newMessage as Message);
-//     await user.save();
-
-//     return Response.json(
-//       { message: 'Message sent successfully', success: true },
-//       { status: 201 }
-//     );
-//   } catch (error) {
-//     console.error('Error adding message:', error);
-//     return Response.json(
-//       { message: 'Internal server error', success: false },
-//       { status: 500 }
-//     );
-//   }
-// }
-import UserModel from "@/model/User";
-import dbConnect from "@/lib/dbConnect";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import dbConnect from "@/lib/dbConnect";
+import UserModel from "@/model/User";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
-const messageSchema = z.object({
-  username: z.string().min(1),
-  content: z.string().min(1).max(500),
+const SEND_MESSAGE_RATE_LIMIT = { limit: 15, windowMs: 60 * 1000 };
+
+const sendMessageSchema = z.object({
+  username: z.string().trim().min(1, "Username is required"),
+  content: z
+    .string()
+    .trim()
+    .min(1, "Message cannot be empty")
+    .max(500, "Message must be no longer than 500 characters"),
 });
 
-function sanitize(text: string) {
-  return text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const parsed = messageSchema.safeParse(body);
+    const ip = getClientIp(request);
+    const rateLimit = checkRateLimit(`send-message:${ip}`, SEND_MESSAGE_RATE_LIMIT);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Too many messages sent. Please slow down and try again.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        }
+      );
+    }
 
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+
+    const parsed = sendMessageSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         {
           success: false,
-          message: parsed.error.issues.map(i => i.message).join(", "),
+          message: parsed.error.issues.map((i) => i.message).join(", "),
         },
         { status: 400 }
       );
     }
 
-    const username = parsed.data.username.trim();
-    const content = sanitize(parsed.data.content.trim());
+    const { username, content } = parsed.data;
 
     await dbConnect();
 
-    const user = await UserModel.findOne({
-      username: new RegExp(`^${username}$`, "i"),
-    });
+    const user = await UserModel.findOne(
+      {
+        username: new RegExp(`^${escapeRegex(username)}$`, "i"),
+        isVerified: true,
+      },
+      { _id: 1, isAcceptingMessages: 1 }
+    );
 
     if (!user) {
       return NextResponse.json(
@@ -94,12 +83,10 @@ export async function POST(request: Request) {
       );
     }
 
-    user.messages.push({
-      content,
-      createdAt: new Date(),
-    });
-
-    await user.save();
+    await UserModel.updateOne(
+      { _id: user._id },
+      { $push: { messages: { content, createdAt: new Date() } } }
+    );
 
     return NextResponse.json(
       { success: true, message: "Message sent successfully" },
