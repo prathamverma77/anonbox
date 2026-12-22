@@ -1,195 +1,127 @@
-// import { getServerSession } from 'next-auth/next';
-// import { authOptions } from '../auth/[...nextauth]/options';
-// import dbConnect from '@/lib/dbConnect';
-// import UserModel from '@/model/User';
-// import { User } from 'next-auth';
-
-// export async function POST(request: Request) {
-//   // Connect to the database
-//   await dbConnect();
-
-//   const session = await getServerSession(authOptions);
-//   const user: User = session?.user;
-//   if (!session || !session.user) {
-//     return Response.json(
-//       { success: false, message: 'Not authenticated' },
-//       { status: 401 }
-//     );
-//   }
-
-//   const userId = user._id;
-//   const { acceptMessages } = await request.json();
-
-//   try {
-//     // Update the user's message acceptance status
-//     const updatedUser = await UserModel.findByIdAndUpdate(
-//       userId,
-//       { isAcceptingMessages: acceptMessages },
-//       { new: true }
-//     );
-
-//     if (!updatedUser) {
-//       // User not found
-//       return Response.json(
-//         {
-//           success: false,
-//           message: 'Unable to find user to update message acceptance status',
-//         },
-//         { status: 404 }
-//       );
-//     }
-
-//     // Successfully updated message acceptance status
-//     return Response.json(
-//       {
-//         success: true,
-//         message: 'Message acceptance status updated successfully',
-//         updatedUser,
-//       },
-//       { status: 200 }
-//     );
-//   } catch (error) {
-//     console.error('Error updating message acceptance status:', error);
-//     return Response.json(
-//       { success: false, message: 'Error updating message acceptance status' },
-//       { status: 500 }
-//     );
-//   }
-// }
-
-
-// export async function GET(request: Request) {
-//   // Connect to the database
-//   await dbConnect();
-
-//   // Get the user session
-//   const session = await getServerSession(authOptions);
-//   const user = session?.user;
-
-//   // Check if the user is authenticated
-//   if (!session || !user) {
-//     return Response.json(
-//       { success: false, message: 'Not authenticated' },
-//       { status: 401 }
-//     );
-//   }
-
-//   try {
-//     // Retrieve the user from the database using the ID
-//     const foundUser = await UserModel.findById(user._id);
-
-//     if (!foundUser) {
-//       // User not found
-//       return Response.json(
-//         { success: false, message: 'User not found' },
-//         { status: 404 }
-//       );
-//     }
-
-//     // Return the user's message acceptance status
-//     return Response.json(
-//       {
-//         success: true,
-//         isAcceptingMessages: foundUser.isAcceptingMessages,
-//       },
-//       { status: 200 }
-//     );
-//   } catch (error) {
-//     console.error('Error retrieving message acceptance status:', error);
-//     return Response.json(
-//       { success: false, message: 'Error retrieving message acceptance status' },
-//       { status: 500 }
-//     );
-//   }
-// }
+import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/options";
+import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
-import { NextResponse } from "next/server";
-import { z } from "zod";
-
-const acceptSchema = z.object({
-  acceptMessages: z.boolean(),
-});
+import { AcceptMessageSchema } from "@/schemas/acceptMessageSchema";
+import { authOptions } from "../auth/[...nextauth]/options";
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?._id) {
+      return NextResponse.json(
+        { success: false, message: "Not authenticated" },
+        { status: 401 }
+      );
+    }
 
-  if (!session || !session.user) {
-    return NextResponse.json(
-      { success: false, message: "Not authenticated" },
-      { status: 401 }
+    if (!mongoose.isValidObjectId(session.user._id)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid user ID" },
+        { status: 400 }
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+
+    const parsed = AcceptMessageSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: parsed.error.issues.map((i) => i.message).join(", "),
+        },
+        { status: 400 }
+      );
+    }
+
+    await dbConnect();
+
+    const updatedUser = await UserModel.findByIdAndUpdate(
+      session.user._id,
+      { isAcceptingMessages: parsed.data.acceptMessages },
+      { new: true, select: "isAcceptingMessages" }
     );
-  }
 
-  const body = await request.json();
-  const parsed = acceptSchema.safeParse(body);
+    if (!updatedUser) {
+      return NextResponse.json(
+        { success: false, message: "User not found" },
+        { status: 404 }
+      );
+    }
 
-  if (!parsed.success) {
     return NextResponse.json(
       {
-        success: false,
-        message: parsed.error.issues.map(i => i.message).join(", "),
+        success: true,
+        message: "Message acceptance status updated",
+        isAcceptingMessages: updatedUser.isAcceptingMessages,
       },
-      { status: 400 }
+      { status: 200 }
     );
-  }
-
-  await dbConnect();
-
-  const updatedUser = await UserModel.findByIdAndUpdate(
-    session.user._id,
-    { isAcceptingMessages: parsed.data.acceptMessages },
-    { new: true, select: "isAcceptingMessages" }
-  );
-
-  if (!updatedUser) {
+  } catch (error) {
+    console.error("Error updating message acceptance status:", error);
     return NextResponse.json(
-      { success: false, message: "User not found" },
-      { status: 404 }
+      { success: false, message: "Error updating message acceptance status" },
+      { status: 500 }
     );
   }
-
-  return NextResponse.json(
-    {
-      success: true,
-      message: "Message acceptance status updated",
-      isAcceptingMessages: updatedUser.isAcceptingMessages,
-    },
-    { status: 200 }
-  );
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?._id) {
+      return NextResponse.json(
+        { success: false, message: "Not authenticated" },
+        { status: 401 }
+      );
+    }
 
-  if (!session || !session.user) {
+    if (!mongoose.isValidObjectId(session.user._id)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid user ID" },
+        { status: 400 }
+      );
+    }
+
+    await dbConnect();
+
+    const user = await UserModel.findById(
+      session.user._id,
+      "isAcceptingMessages"
+    );
+
+    if (!user) {
+      return NextResponse.json(
+        { success: false, message: "User not found" },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json(
-      { success: false, message: "Not authenticated" },
-      { status: 401 }
+      {
+        success: true,
+        isAcceptingMessages: user.isAcceptingMessages,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Error retrieving message acceptance status:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Error retrieving message acceptance status",
+      },
+      { status: 500 }
     );
   }
-
-  await dbConnect();
-
-  const user = await UserModel.findById(
-    session.user._id,
-    "isAcceptingMessages"
-  );
-
-  if (!user) {
-    return NextResponse.json(
-      { success: false, message: "User not found" },
-      { status: 404 }
-    );
-  }
-
-  return NextResponse.json(
-    {
-      success: true,
-      isAcceptingMessages: user.isAcceptingMessages,
-    },
-    { status: 200 }
-  );
 }
