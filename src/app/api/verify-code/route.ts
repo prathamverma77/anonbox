@@ -1,248 +1,126 @@
-// import dbConnect from "@/lib/dbConnect";
-// import UserModel from "@/model/User";
-
-// export async function POST(request: Request) {
-//   await dbConnect();
-
-//   try {
-//     const { username, code } = await request.json();
-
-//     const decodedUsername = decodeURIComponent(username);
-//     const user = await UserModel.findOne({ username: decodedUsername });
-
-//     if (!user) {
-//       return Response.json(
-//         {
-//           success: false,
-//           message: "User not found",
-//         },
-//         { status: 500 }
-//       );
-//     }
-
-//     const isCodeValid = user.verifyCode === code;
-//     const isCodeNotExpired = new Date(user.verifyCodeExpiry) > new Date();
-
-//     if (isCodeValid && isCodeNotExpired) {
-//       user.isVerified = true;
-//       await user.save();
-
-//       return Response.json(
-//         {
-//           success: true,
-//           message: "Account verified successfully",
-//         },
-//         { status: 200 }
-//       );
-//     } else if (!isCodeNotExpired) {
-//       return Response.json(
-//         {
-//           success: false,
-//           message:
-//             "Verification code has expired please signup again to get a new code",
-//         },
-//         { status: 400 }
-//       );
-//     } else {
-//       return Response.json(
-//         {
-//           success: false,
-//           message: "Incorrect Verification code",
-//         },
-//         { status: 400 }
-//       );
-//     }
-//   } catch (error) {
-//     console.error("Error verifying user", error);
-//     return Response.json(
-//       {
-//         success: false,
-//         message: "Error verifying user",
-//       },
-//       { status: 500 }
-//     );
-//   }
-// }
-
-// import dbConnect from "@/lib/dbConnect";
-// import UserModel from "@/model/User";
-// import { NextResponse } from "next/server";
-// import { z } from "zod";
-
-// const verifySchema = z.object({
-//   username: z.string().min(1),
-//   code: z.string().length(6),
-// });
-
-// export async function POST(request: Request) {
-//   try {
-//     const body = await request.json();
-//     const parsed = verifySchema.safeParse(body);
-
-//     if (!parsed.success) {
-//       return NextResponse.json(
-//         {
-//           success: false,
-//           message: parsed.error.issues.map(i => i.message).join(", "),
-//         },
-//         { status: 400 }
-//       );
-//     }
-
-//     const { username, code } = parsed.data;
-
-//     await dbConnect();
-
-//     const user = await UserModel.findOne({ username });
-
-//     if (!user) {
-//       return NextResponse.json(
-//         { success: false, message: "User not found" },
-//         { status: 404 }
-//       );
-//     }
-
-//     if (user.isVerified) {
-//       return NextResponse.json(
-//         { success: false, message: "Account already verified" },
-//         { status: 400 }
-//       );
-//     }
-
-//     const isCodeValid = String(user.verifyCode) === String(code);
-//     const isCodeNotExpired =
-//       user.verifyCodeExpiry && user.verifyCodeExpiry > new Date();
-
-//     if (!isCodeValid) {
-//       return NextResponse.json(
-//         { success: false, message: "Incorrect verification code" },
-//         { status: 400 }
-//       );
-//     }
-
-//     if (!isCodeNotExpired) {
-//       return NextResponse.json(
-//         {
-//           success: false,
-//           message: "Verification code expired. Please sign up again.",
-//         },
-//         { status: 400 }
-//       );
-//     }
-
-//     user.isVerified = true;
-//     user.verifyCode = undefined;
-//     user.verifyCodeExpiry = undefined;
-
-//     await user.save();
-
-//     return NextResponse.json(
-//       {
-//         success: true,
-//         message: "Account verified successfully",
-//       },
-//       { status: 200 }
-//     );
-//   } catch (error) {
-//     console.error("Error verifying user", error);
-//     return NextResponse.json(
-//       {
-//         success: false,
-//         message: "Error verifying user",
-//       },
-//       { status: 500 }
-//     );
-//   }
-// }
-
-import dbConnect from "@/lib/dbConnect";
-import UserModel from "@/model/User";
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import dbConnect from "@/lib/dbConnect";
+import UserModel from "@/model/User";
+import { verifySchema } from "@/schemas/verifySchema";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
-const verifySchema = z.object({
-  username: z.string().min(1),
-  code: z.string().length(6),
+const MAX_VERIFY_ATTEMPTS = 5;
+const LOCK_DURATION_MS = 15 * 60 * 1000;
+const VERIFY_RATE_LIMIT = { limit: 10, windowMs: 15 * 60 * 1000 };
+
+const verifyRequestSchema = verifySchema.extend({
+  username: z.string().trim().min(1, "Username is required"),
 });
+
+function codesMatchTimingSafe(expected: string, received: string): boolean {
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const receivedBuf = Buffer.from(received, "utf8");
+
+  if (expectedBuf.length !== receivedBuf.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
 
 export async function POST(request: Request) {
   try {
-    console.log('=== VERIFY CODE DEBUG ===');
-    
-    const body = await request.json();
-    console.log('1. Request body:', body);
-    
-    const parsed = verifySchema.safeParse(body);
-    console.log('2. Validation result:', parsed.success ? 'Valid' : 'Invalid');
-
-    if (!parsed.success) {
-      console.log('2a. Validation errors:', parsed.error.issues);
+    const ip = getClientIp(request);
+    const ipLimit = checkRateLimit(`verify-code:${ip}`, VERIFY_RATE_LIMIT);
+    if (!ipLimit.allowed) {
       return NextResponse.json(
         {
           success: false,
-          message: parsed.error.issues.map(i => i.message).join(", "),
+          message: "Too many verification attempts. Please try again later.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(ipLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+
+    const parsed = verifyRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: parsed.error.issues.map((i) => i.message).join(", "),
         },
         { status: 400 }
       );
     }
 
-    const { username, code } = parsed.data;
-    console.log('3. Username:', username);
-    console.log('4. Code received:', code);
+    let decodedUsername: string;
+    try {
+      decodedUsername = decodeURIComponent(parsed.data.username).trim();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Invalid username format" },
+        { status: 400 }
+      );
+    }
+
+    const code = parsed.data.code.trim();
 
     await dbConnect();
-    console.log('5. Database connected');
 
-    const user = await UserModel.findOne({ username });
-    console.log('6. User found:', user ? 'Yes' : 'No');
-
+    const user = await UserModel.findOne({ username: decodedUsername });
     if (!user) {
-      console.log('6a. User not found');
       return NextResponse.json(
         { success: false, message: "User not found" },
         { status: 404 }
       );
     }
 
-    console.log('7. User email:', user.email);
-    console.log('8. User isVerified:', user.isVerified);
-    console.log('9. DB verifyCode:', user.verifyCode);
-    console.log('10. DB verifyCodeExpiry:', user.verifyCodeExpiry);
-
     if (user.isVerified) {
-      console.log('10a. Account already verified');
       return NextResponse.json(
         { success: false, message: "Account already verified" },
         { status: 400 }
       );
     }
 
-    // Convert both to strings and trim
-    const dbCode = String(user.verifyCode).trim();
-    const receivedCode = String(code).trim();
-    
-    console.log('11. DB code (trimmed):', dbCode);
-    console.log('12. Received code (trimmed):', receivedCode);
-    console.log('13. Codes match:', dbCode === receivedCode);
-
-    const isCodeValid = dbCode === receivedCode;
-    const isCodeNotExpired = user.verifyCodeExpiry && user.verifyCodeExpiry > new Date();
-
-    console.log('14. Code valid:', isCodeValid);
-    console.log('15. Code not expired:', isCodeNotExpired);
-    console.log('16. Current time:', new Date());
-    console.log('17. Expiry time:', user.verifyCodeExpiry);
-
-    if (!isCodeValid) {
-      console.log('❌ Incorrect verification code');
+    const now = new Date();
+    if (user.verifyCodeLockUntil && user.verifyCodeLockUntil > now) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((user.verifyCodeLockUntil.getTime() - now.getTime()) / 1000)
+      );
       return NextResponse.json(
-        { success: false, message: "Incorrect verification code" },
+        {
+          success: false,
+          message: "Too many failed attempts. Please try again later.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfter) },
+        }
+      );
+    }
+
+    if (!user.verifyCode || !user.verifyCodeExpiry) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Verification code missing or expired. Please sign up again.",
+        },
         { status: 400 }
       );
     }
 
-    if (!isCodeNotExpired) {
-      console.log('❌ Verification code expired');
+    if (user.verifyCodeExpiry <= now) {
       return NextResponse.json(
         {
           success: false,
@@ -252,13 +130,47 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log('18. Updating user...');
+    const dbCode = String(user.verifyCode).trim();
+    const isCodeValid = codesMatchTimingSafe(dbCode, code);
+
+    if (!isCodeValid) {
+      const attempts = (user.verifyAttempts ?? 0) + 1;
+
+      if (attempts >= MAX_VERIFY_ATTEMPTS) {
+        user.verifyAttempts = 0;
+        user.verifyCode = undefined;
+        user.verifyCodeExpiry = undefined;
+        user.verifyCodeLockUntil = new Date(Date.now() + LOCK_DURATION_MS);
+        await user.save();
+
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Too many incorrect attempts. Verification code invalidated; please sign up again later.",
+          },
+          {
+            status: 429,
+            headers: { "Retry-After": String(Math.ceil(LOCK_DURATION_MS / 1000)) },
+          }
+        );
+      }
+
+      user.verifyAttempts = attempts;
+      await user.save();
+
+      return NextResponse.json(
+        { success: false, message: "Incorrect verification code" },
+        { status: 400 }
+      );
+    }
+
     user.isVerified = true;
     user.verifyCode = undefined;
     user.verifyCodeExpiry = undefined;
-
+    user.verifyAttempts = 0;
+    user.verifyCodeLockUntil = undefined;
     await user.save();
-    console.log('✅ User verified successfully');
 
     return NextResponse.json(
       {
@@ -268,8 +180,7 @@ export async function POST(request: Request) {
       { status: 200 }
     );
   } catch (error) {
-    console.error("❌ CRITICAL ERROR:", error);
-    console.error("Error details:", JSON.stringify(error, null, 2));
+    console.error("Error verifying user:", error);
     return NextResponse.json(
       {
         success: false,
