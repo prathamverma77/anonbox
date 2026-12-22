@@ -1,27 +1,44 @@
 import mongoose from "mongoose";
 
-type ConnectionObject = {
-    isConnected?: number
+interface MongooseCache {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
 }
 
-const connection: ConnectionObject = {}
+declare global {
+  var mongooseCache: MongooseCache | undefined;
+}
 
-async function dbConnect(): Promise<void> {
-    if (connection.isConnected) {
-        console.log("Already connected to database")
-        return
-    }
+const cached: MongooseCache = globalThis.mongooseCache ?? {
+  conn: null,
+  promise: null,
+};
+globalThis.mongooseCache = cached;
 
-    try {
-        const db = await mongoose.connect(process.env.MONGODB_URI || '', {})
+async function dbConnect(): Promise<typeof mongoose> {
+  if (cached.conn) {
+    return cached.conn;
+  }
 
-        connection.isConnected = db.connections[0].readyState
+  const MONGODB_URI = process.env.MONGODB_URI;
+  if (!MONGODB_URI) {
+    throw new Error("MONGODB_URI environment variable is not defined");
+  }
 
-        console.log("DB Connected Successfully");
-    } catch (error){
-        console.log("Database connection failed", error);
-        process.exit(1)
-    }
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(MONGODB_URI, {
+      bufferCommands: false,
+    });
+  }
+
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
+
+  return cached.conn;
 }
 
 export default dbConnect;
