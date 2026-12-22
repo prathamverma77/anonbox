@@ -8,8 +8,7 @@ import { Message } from "@/types/Message";
 import { ApiResponse } from '@/types/ApiResponse';
 import { zodResolver } from '@hookform/resolvers/zod';
 import axios, { AxiosError } from 'axios';
-import { Loader2, RefreshCcw } from 'lucide-react'; 
-import { User } from 'next-auth';
+import { Loader2, RefreshCcw } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -42,7 +41,7 @@ function UserDashboard() {
     setIsSwitchLoading(true);
     try {
       const response = await axios.get<ApiResponse>('/api/accept-messages');
-      setValue('acceptMessages', response.data.isAcceptingMessages);
+      setValue('acceptMessages', Boolean(response.data.isAcceptingMessages));
     } catch (error) {
       const axiosError = error as AxiosError<ApiResponse>;
       toast.error(
@@ -106,7 +105,7 @@ function UserDashboard() {
     return null;
   }
 
-  const { username } = session.user as User;
+  const username = session.user.username ?? '';
   const baseUrl =
     typeof window !== 'undefined'
       ? `${window.location.protocol}//${window.location.host}`
