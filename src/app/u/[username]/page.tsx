@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import axios, { AxiosError } from 'axios';
-import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import axios, { AxiosError } from 'axios';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'react-toastify';
+import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { CardHeader, CardContent, Card } from '@/components/ui/card';
@@ -17,15 +21,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
-import * as z from 'zod';
 import { ApiResponse } from '@/types/ApiResponse';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { messageSchema } from '@/schemas/messageSchema';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-
-/* -------------------- CONSTANTS -------------------- */
 
 const SEPARATOR = '||';
 
@@ -35,11 +32,18 @@ const defaultSuggestions = [
   "What's your dream job?",
 ];
 
-/* -------------------- PAGE -------------------- */
+function decodeUsername(raw?: string): string {
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 
 export default function SendMessagePage() {
-  const params = useParams();
-  const username = params?.username as string;
+  const params = useParams<{ username: string }>();
+  const username = decodeUsername(params?.username);
 
   const form = useForm<z.infer<typeof messageSchema>>({
     resolver: zodResolver(messageSchema),
@@ -49,13 +53,7 @@ export default function SendMessagePage() {
   const messageContent = form.watch('content');
   const [isLoading, setIsLoading] = useState(false);
   const [isSuggestLoading, setIsSuggestLoading] = useState(false);
-
-  // 👇 suggestions always exist (start with hardcoded)
-  const [suggestions, setSuggestions] = useState<string[]>(
-    defaultSuggestions
-  );
-
-  /* -------------------- AI SUGGESTIONS -------------------- */
+  const [suggestions, setSuggestions] = useState<string[]>(defaultSuggestions);
 
   const fetchSuggestions = async () => {
     setIsSuggestLoading(true);
@@ -64,7 +62,9 @@ export default function SendMessagePage() {
         method: 'POST',
       });
 
-      if (!res.body) throw new Error('No response body');
+      if (!res.ok || !res.body) {
+        throw new Error('Failed to fetch AI suggestions');
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -73,25 +73,24 @@ export default function SendMessagePage() {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        text += decoder.decode(value);
+        text += decoder.decode(value, { stream: true });
       }
+      text += decoder.decode();
 
       const aiSuggestions = text
         .split(SEPARATOR)
-        .map(s => s.trim())
+        .map((s) => s.trim())
         .filter(Boolean);
 
       if (aiSuggestions.length > 0) {
         setSuggestions(aiSuggestions);
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to generate AI suggestions');
     } finally {
       setIsSuggestLoading(false);
     }
   };
-
-  /* -------------------- SUBMIT MESSAGE -------------------- */
 
   const onSubmit = async (data: z.infer<typeof messageSchema>) => {
     if (!username) {
@@ -118,8 +117,6 @@ export default function SendMessagePage() {
     }
   };
 
-  /* -------------------- UI -------------------- */
-
   return (
     <div className="container mx-auto my-8 p-6 bg-white rounded max-w-4xl">
       <h1 className="text-4xl font-bold mb-6 text-center">
@@ -133,9 +130,7 @@ export default function SendMessagePage() {
             name="content"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  Send Anonymous Message to @{username}
-                </FormLabel>
+                <FormLabel>Send Anonymous Message to @{username}</FormLabel>
                 <FormControl>
                   <Textarea
                     placeholder="Write your anonymous message here"
@@ -149,18 +144,15 @@ export default function SendMessagePage() {
 
           <div className="flex justify-center">
             <Button type="submit" disabled={isLoading || !messageContent}>
-              {isLoading && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Send Message
             </Button>
           </div>
         </form>
       </Form>
 
-      {/* -------------------- SUGGESTIONS -------------------- */}
       <div className="space-y-4 my-10">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <h3 className="text-xl font-semibold">Suggested Messages</h3>
           <Button
             onClick={fetchSuggestions}
@@ -185,8 +177,13 @@ export default function SendMessagePage() {
               <Button
                 key={idx}
                 variant="outline"
-                className="text-left"
-                onClick={() => form.setValue('content', msg)}
+                className="text-left whitespace-normal h-auto justify-start py-2"
+                onClick={() =>
+                  form.setValue('content', msg, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
               >
                 {msg}
               </Button>
