@@ -31,10 +31,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {/* ✅ THIS IS THE MISSING PIECE */}
         <AuthProvider>
-          <Navbar/>
-          {children}
+          <div className="flex flex-col min-h-screen">
+            <Navbar />
+            {children}
+          </div>
           <ToastContainer position="top-right" autoClose={3000} />
         </AuthProvider>
       </body>
