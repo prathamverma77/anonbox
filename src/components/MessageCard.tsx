@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import axios, { AxiosError } from 'axios';
 import dayjs from 'dayjs';
-import { X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Loader2, X } from 'lucide-react';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,11 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ApiResponse } from '@/types/ApiResponse';
-
-// ✅ FRONTEND message type (NOT mongoose model)
 import { Message } from '@/types/Message';
-
-// ✅ React Toastify
 import { toast } from 'react-toastify';
 
 type MessageCardProps = {
@@ -31,13 +27,16 @@ type MessageCardProps = {
 };
 
 export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const handleDeleteConfirm = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+
     try {
       const messageId = String(message._id);
-
-      // Changed endpoint to match the route file name
       const response = await axios.delete<ApiResponse>(
-        `/api/delete-message/${messageId}` // This stays the same
+        `/api/delete-message/${messageId}`
       );
 
       toast.success(response.data.message || 'Message deleted');
@@ -47,29 +46,35 @@ export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
       toast.error(
         axiosError.response?.data.message || 'Failed to delete message'
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   return (
-    <Card className="card-bordered">
+    <Card>
       <CardHeader>
-        <div className="flex justify-between items-center gap-4">
-          <CardTitle className="text-base">
+        <div className="flex justify-between items-start gap-4">
+          <CardTitle className="text-base break-words min-w-0">
             {message.content}
           </CardTitle>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="icon">
+              <Button
+                variant="destructive"
+                size="icon"
+                aria-label="Delete message"
+                disabled={isDeleting}
+                className="shrink-0"
+              >
                 <X className="w-4 h-4" />
               </Button>
             </AlertDialogTrigger>
 
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>
-                  Are you absolutely sure?
-                </AlertDialogTitle>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
                   This action cannot be undone. This will permanently delete
                   this message.
@@ -77,9 +82,21 @@ export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
               </AlertDialogHeader>
 
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteConfirm}>
-                  Continue
+                <AlertDialogCancel disabled={isDeleting}>
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDeleteConfirm}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    'Continue'
+                  )}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -90,8 +107,6 @@ export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
           {dayjs(message.createdAt).format('MMM D, YYYY h:mm A')}
         </div>
       </CardHeader>
-
-      <CardContent />
     </Card>
   );
 }
