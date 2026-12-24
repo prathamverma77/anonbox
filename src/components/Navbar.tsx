@@ -10,25 +10,31 @@ function Navbar() {
   const user = session?.user;
 
   return (
-    <nav className="p-4 md:p-6 shadow-md bg-gray-900 text-white">
-      <div className="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-        <Link href="/" className="text-xl font-bold">
+    <nav className="border-b border-border bg-card px-4 py-3 md:px-6">
+      <div className="container mx-auto flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="text-xl font-extrabold tracking-tight text-primary"
+        >
           AnonBox
         </Link>
 
         {user ? (
-          <div className="flex flex-col md:flex-row items-center gap-3">
-            <span className="text-sm text-gray-200">
-              Welcome, {user.username || user.email}
+          <div className="flex items-center gap-2 md:gap-3">
+            <span className="hidden sm:inline text-sm text-muted-foreground">
+              Welcome,{' '}
+              <span className="font-medium text-foreground">
+                {user.username || user.email}
+              </span>
             </span>
             <Link href="/dashboard">
-              <Button variant="secondary" className="w-full md:w-auto">
+              <Button size="sm" variant="secondary">
                 Dashboard
               </Button>
             </Link>
             <Button
+              size="sm"
               onClick={() => signOut({ callbackUrl: '/' })}
-              className="w-full md:w-auto bg-slate-100 text-black"
               variant="outline"
             >
               Logout
@@ -37,10 +43,10 @@ function Navbar() {
         ) : (
           <div className="flex items-center gap-2">
             <Link href="/sign-up">
-              <Button variant="secondary">Sign Up</Button>
+              <Button size="sm">Sign Up</Button>
             </Link>
             <Link href="/sign-in">
-              <Button className="bg-slate-100 text-black" variant="outline">
+              <Button size="sm" variant="outline">
                 Login
               </Button>
             </Link>
