@@ -103,7 +103,7 @@ function UserDashboard() {
   if (status === 'loading') {
     return (
       <div className="flex-grow flex items-center justify-center p-10">
-        <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -130,18 +130,20 @@ function UserDashboard() {
   };
 
   return (
-    <div className="my-8 mx-4 md:mx-8 lg:mx-auto p-6 bg-white rounded w-full max-w-6xl">
-      <h1 className="text-4xl font-bold mb-4">User Dashboard</h1>
+    <div className="flex-grow my-6 mx-4 md:mx-8 lg:mx-auto p-6 bg-card border border-border rounded-lg w-full max-w-6xl">
+      <h1 className="text-2xl md:text-3xl font-bold mb-5 text-primary">
+        User Dashboard
+      </h1>
 
-      <div className="mb-4">
+      <div className="mb-6">
         <h2 className="text-lg font-semibold mb-2">Copy Your Unique Link</h2>
-        <div className="flex items-center">
+        <div className="flex items-center gap-2">
           <input
             type="text"
             value={profileUrl}
             readOnly
             aria-label="Your unique anonymous message link"
-            className="w-full p-2 mr-2 border rounded bg-gray-50"
+            className="w-full p-2.5 border border-input rounded-md bg-input/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <Button onClick={copyToClipboard}>Copy</Button>
         </div>
