@@ -70,13 +70,13 @@ export default function VerifyAccount() {
   };
 
   return (
-    <div className="flex-grow flex justify-center items-center px-4 py-10 bg-gray-800">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
+    <div className="flex-grow flex justify-center items-center px-4 py-6">
+      <div className="w-full max-w-md p-6 space-y-5 bg-card border border-border rounded-lg">
         <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-6">
+          <h1 className="text-2xl font-extrabold tracking-tight lg:text-3xl mb-2 text-primary">
             Verify Your Account
           </h1>
-          <p className="mb-4">
+          <p className="text-sm text-muted-foreground">
             Enter the 6-digit verification code sent to your email
           </p>
         </div>
@@ -94,7 +94,7 @@ export default function VerifyAccount() {
                     inputMode="numeric"
                     maxLength={6}
                     autoComplete="one-time-code"
-                    placeholder="123456"
+                    placeholder="Enter 6-digit code (e.g., 123456)"
                   />
                   <FormMessage />
                 </FormItem>
@@ -114,12 +114,12 @@ export default function VerifyAccount() {
           </form>
         </Form>
 
-        <div className="text-center text-sm">
+        <div className="text-center text-sm text-muted-foreground">
           <p>
             Code expired or didn&apos;t receive it?{' '}
             <Link
               href="/sign-up"
-              className="text-blue-600 hover:text-blue-800"
+              className="font-medium text-primary hover:underline underline-offset-4"
             >
               Sign up again
             </Link>
