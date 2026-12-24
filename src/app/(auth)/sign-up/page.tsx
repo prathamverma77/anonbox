@@ -46,29 +46,13 @@ export default function SignUpForm() {
   useEffect(() => {
     const trimmed = debouncedUsername.trim();
 
-    if (!trimmed) {
-      setUsernameMessage('');
-      setIsUsernameAvailable(null);
-      setIsCheckingUsername(false);
-      return;
-    }
-
-    if (!/^[a-zA-Z0-9_]{2,20}$/.test(trimmed)) {
-      setUsernameMessage(
-        'Username must be 2–20 characters (letters, numbers, underscores)'
-      );
-      setIsUsernameAvailable(false);
-      setIsCheckingUsername(false);
+    if (!trimmed || !/^[a-zA-Z0-9_]{2,20}$/.test(trimmed)) {
       return;
     }
 
     const controller = new AbortController();
 
     const checkUsernameUnique = async () => {
-      setIsCheckingUsername(true);
-      setUsernameMessage('');
-      setIsUsernameAvailable(null);
-
       try {
         const response = await axios.get<ApiResponse>(
           `/api/check-username-unique?username=${encodeURIComponent(trimmed)}`,
@@ -117,11 +101,15 @@ export default function SignUpForm() {
   };
 
   return (
-    <div className="flex-grow flex justify-center items-center px-4 py-10 bg-gray-800">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
+    <div className="flex-grow flex justify-center items-center px-4 py-6">
+      <div className="w-full max-w-md p-6 space-y-5 bg-card border border-border rounded-lg">
         <div className="text-center">
-          <h1 className="text-4xl font-extrabold mb-6">AnonBox</h1>
-          <p className="mb-4">Sign up to start your AnonBox Journey</p>
+          <h1 className="text-3xl font-extrabold tracking-tight mb-2 text-primary">
+            AnonBox
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Sign up to start your AnonBox journey
+          </p>
         </div>
 
         <Form {...form}>
@@ -133,10 +121,28 @@ export default function SignUpForm() {
                 <FormItem>
                   <FormLabel>Username</FormLabel>
                   <Input
+                    placeholder="Choose a username (e.g., john_doe)"
                     {...field}
                     onChange={(e) => {
+                      const val = e.target.value;
+                      const trimmed = val.trim();
                       field.onChange(e);
-                      setUsername(e.target.value);
+                      setUsername(val);
+                      if (!trimmed) {
+                        setUsernameMessage('');
+                        setIsUsernameAvailable(null);
+                        setIsCheckingUsername(false);
+                      } else if (!/^[a-zA-Z0-9_]{2,20}$/.test(trimmed)) {
+                        setUsernameMessage(
+                          'Username must be 2–20 characters (letters, numbers, underscores)'
+                        );
+                        setIsUsernameAvailable(false);
+                        setIsCheckingUsername(false);
+                      } else {
+                        setUsernameMessage('');
+                        setIsUsernameAvailable(null);
+                        setIsCheckingUsername(true);
+                      }
                     }}
                   />
 
@@ -147,7 +153,9 @@ export default function SignUpForm() {
                   {!isCheckingUsername && usernameMessage && (
                     <p
                       className={`text-sm mt-1 ${
-                        isUsernameAvailable ? 'text-green-600' : 'text-red-500'
+                        isUsernameAvailable
+                          ? 'text-green-600'
+                          : 'text-red-600'
                       }`}
                     >
                       {usernameMessage}
@@ -165,8 +173,12 @@ export default function SignUpForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Email</FormLabel>
-                  <Input type="email" {...field} />
-                  <p className="text-sm text-gray-500">
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    {...field}
+                  />
+                  <p className="text-xs text-muted-foreground">
                     We will send you a verification code
                   </p>
                   <FormMessage />
@@ -180,7 +192,11 @@ export default function SignUpForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Password</FormLabel>
-                  <Input type="password" {...field} />
+                  <Input
+                    type="password"
+                    placeholder="At least 6 characters"
+                    {...field}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -207,12 +223,12 @@ export default function SignUpForm() {
           </form>
         </Form>
 
-        <div className="text-center mt-4">
+        <div className="text-center mt-4 text-sm text-muted-foreground">
           <p>
             Already a member?{' '}
             <Link
               href="/sign-in"
-              className="text-blue-600 hover:text-blue-800"
+              className="font-medium text-primary hover:underline underline-offset-4"
             >
               Sign in
             </Link>
