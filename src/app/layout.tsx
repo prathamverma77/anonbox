@@ -35,8 +35,25 @@ export default function RootLayout({
           <div className="flex flex-col min-h-screen">
             <Navbar />
             {children}
+            <footer className="border-t border-border bg-card py-3 px-4 text-center text-sm md:text-base font-bold text-muted-foreground">
+              <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <span>© {new Date().getFullYear()} AnonBox. All rights reserved.</span>
+                <span className="hidden sm:inline text-border">•</span>
+                <span>
+                  Made by{" "}
+                  <a
+                    href="https://pratham-portfolio-sooty.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-primary hover:underline underline-offset-4"
+                  >
+                    Pratham Verma
+                  </a>
+                </span>
+              </div>
+            </footer>
           </div>
-          <ToastContainer position="top-right" autoClose={3000} />
+          <ToastContainer position="top-right" autoClose={3000} theme="light" />
         </AuthProvider>
       </body>
     </html>
