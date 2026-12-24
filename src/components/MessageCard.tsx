@@ -52,7 +52,7 @@ export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
   };
 
   return (
-    <Card>
+    <Card className="border-border bg-background hover:border-primary/60 transition-colors">
       <CardHeader>
         <div className="flex justify-between items-start gap-4">
           <CardTitle className="text-base break-words min-w-0">
