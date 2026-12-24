@@ -118,8 +118,8 @@ export default function SendMessagePage() {
   };
 
   return (
-    <div className="container mx-auto my-8 p-6 bg-white rounded max-w-4xl">
-      <h1 className="text-4xl font-bold mb-6 text-center">
+    <div className="flex-grow container mx-auto my-6 p-6 bg-card border border-border rounded-lg max-w-4xl">
+      <h1 className="text-2xl md:text-3xl font-bold mb-5 text-center text-primary">
         Send an anonymous message
       </h1>
 
@@ -133,7 +133,7 @@ export default function SendMessagePage() {
                 <FormLabel>Send Anonymous Message to @{username}</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="Write your anonymous message here"
+                    placeholder="Write your anonymous message here (10–300 characters)"
                     {...field}
                   />
                 </FormControl>
