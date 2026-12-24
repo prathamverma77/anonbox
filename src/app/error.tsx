@@ -16,7 +16,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <main className="flex-grow flex flex-col items-center justify-center px-4 py-16 text-center bg-gray-50">
+    <main className="flex-grow flex flex-col items-center justify-center px-4 py-16 text-center">
       <h1 className="text-3xl font-bold mb-3">Something went wrong</h1>
       <p className="text-muted-foreground mb-6 max-w-md">
         An unexpected error occurred while loading this page. Please try again.
