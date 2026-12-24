@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Mail } from 'lucide-react';
@@ -16,77 +16,69 @@ import messages from '@/messages.json';
 
 export default function Home() {
   const { data: session } = useSession();
-  const autoplayPlugin = useRef(Autoplay({ delay: 2000 }));
+  const [autoplayPlugin] = useState(() => Autoplay({ delay: 2500 }));
 
   return (
-    <>
-      <main className="flex-grow flex flex-col items-center justify-center px-4 md:px-24 py-12 bg-gray-800 text-white">
-        <section className="text-center mb-8 md:mb-12">
-          <h1 className="text-3xl md:text-5xl font-bold">
-            Dive into the World of Anonymous Feedback
-          </h1>
-          <p className="mt-3 md:mt-4 text-base md:text-lg text-gray-200">
-            AnonBox — Where your identity remains a secret.
-          </p>
+    <main className="flex-grow flex flex-col items-center justify-center gap-6 px-4 md:px-12 py-6">
+      <section className="text-center max-w-2xl">
+        <span className="inline-block mb-3 rounded border border-primary/40 bg-accent px-3 py-1 text-xs font-medium tracking-wide text-primary uppercase">
+          Anonymous Feedback Platform
+        </span>
+        <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">
+          Dive into the World of{' '}
+          <span className="text-primary">Anonymous Feedback</span>
+        </h1>
+        <p className="mt-3 text-sm md:text-base text-muted-foreground">
+          AnonBox — Where your identity remains a secret and honest messages stand out.
+        </p>
 
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {session?.user ? (
-              <Link href="/dashboard">
-                <Button size="lg" className="bg-white text-gray-900 hover:bg-gray-100">
-                  Go to Dashboard
-                </Button>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          {session?.user ? (
+            <Link href="/dashboard">
+              <Button>Go to Dashboard</Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/sign-up">
+                <Button>Get Started</Button>
               </Link>
-            ) : (
-              <>
-                <Link href="/sign-up">
-                  <Button size="lg" className="bg-white text-gray-900 hover:bg-gray-100">
-                    Get Started
-                  </Button>
-                </Link>
-                <Link href="/sign-in">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="border-white bg-transparent text-white hover:bg-white hover:text-gray-900"
-                  >
-                    Sign In
-                  </Button>
-                </Link>
-              </>
-            )}
-          </div>
-        </section>
+              <Link href="/sign-in">
+                <Button variant="outline">Sign In</Button>
+              </Link>
+            </>
+          )}
+        </div>
+      </section>
 
-        <Carousel
-          plugins={[autoplayPlugin.current]}
-          className="w-full max-w-lg md:max-w-xl"
-        >
-          <CarouselContent>
-            {messages.map((message, index) => (
-              <CarouselItem key={index} className="p-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>{message.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col md:flex-row items-start space-y-2 md:space-y-0 md:space-x-4">
-                    <Mail className="flex-shrink-0" />
-                    <div>
-                      <p>{message.content}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {message.received}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-        </Carousel>
-      </main>
-
-      <footer className="text-center p-4 md:p-6 bg-gray-900 text-white">
-        © {new Date().getFullYear()} AnonBox. All rights reserved.
-      </footer>
-    </>
+      <Carousel
+        plugins={[autoplayPlugin]}
+        className="w-full max-w-md md:max-w-lg"
+      >
+        <CarouselContent>
+          {messages.map((message, index) => (
+            <CarouselItem key={index} className="p-2">
+              <Card className="border-border bg-card py-4 gap-3">
+                <CardHeader className="px-5">
+                  <CardTitle className="text-primary text-base">
+                    {message.title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-5 flex items-start gap-3">
+                  <div className="rounded border border-primary/30 bg-accent p-2 text-primary shrink-0">
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-foreground">{message.content}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {message.received}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
+    </main>
   );
 }
