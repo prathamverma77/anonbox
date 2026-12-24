@@ -62,14 +62,14 @@ export default function SignInForm() {
   };
 
   return (
-    <div className="flex-grow flex justify-center items-center px-4 py-10 bg-gray-800">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
+    <div className="flex-grow flex justify-center items-center px-4 py-6">
+      <div className="w-full max-w-md p-6 space-y-5 bg-card border border-border rounded-lg">
         <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-6">
-            Welcome Back to AnonBox
+          <h1 className="text-2xl font-extrabold tracking-tight lg:text-3xl mb-2">
+            Welcome Back to <span className="text-primary">AnonBox</span>
           </h1>
-          <p className="mb-4">
-            Sign in to continue your secret conversations with AnonBox
+          <p className="text-sm text-muted-foreground">
+            Sign in to continue your secret conversations
           </p>
         </div>
 
@@ -81,7 +81,10 @@ export default function SignInForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Email / Username</FormLabel>
-                  <Input {...field} />
+                  <Input
+                    placeholder="Enter your email or username"
+                    {...field}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -93,7 +96,11 @@ export default function SignInForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Password</FormLabel>
-                  <Input type="password" {...field} />
+                  <Input
+                    type="password"
+                    placeholder="Enter your password"
+                    {...field}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -112,12 +119,12 @@ export default function SignInForm() {
           </form>
         </Form>
 
-        <div className="text-center mt-4">
+        <div className="text-center mt-4 text-sm text-muted-foreground">
           <p>
             Not a member yet?{' '}
             <Link
               href="/sign-up"
-              className="text-blue-600 hover:text-blue-800"
+              className="font-medium text-primary hover:underline underline-offset-4"
             >
               Sign up
             </Link>
