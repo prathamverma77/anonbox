@@ -3,6 +3,7 @@ import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { usernameValidation } from "@/schemas/signUpSchema";
+import { escapeRegex } from "@/lib/utils";
 
 const UsernameQuerySchema = z.object({
   username: usernameValidation,
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
 
     const { username } = result.data;
     const existingUser = await UserModel.findOne(
-      { username },
+      { username: new RegExp(`^${escapeRegex(username)}$`, "i") },
       { isVerified: 1, verifyCodeExpiry: 1 }
     );
 
