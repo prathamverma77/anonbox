@@ -73,12 +73,14 @@ function UserDashboard() {
     }
   }, []);
 
+  const userId = session?.user?._id;
+
   useEffect(() => {
-    if (!session?.user) return;
+    if (!userId) return;
 
     fetchMessages();
     fetchAcceptMessages();
-  }, [session, fetchMessages, fetchAcceptMessages]);
+  }, [userId, fetchMessages, fetchAcceptMessages]);
 
   const handleSwitchChange = async (checked: boolean) => {
     if (isSwitchLoading) return;
