@@ -6,6 +6,7 @@ import UserModel from "@/model/User";
 import { signUpSchema } from "@/schemas/signUpSchema";
 import { sendVerificationEmail } from "@/helpers/sendVerificationEmail";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { escapeRegex } from "@/lib/utils";
 
 const SIGN_UP_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
 const VERIFY_CODE_TTL_MS = 60 * 60 * 1000;
@@ -55,7 +56,9 @@ export async function POST(request: Request) {
     await dbConnect();
 
     const now = new Date();
-    const existingUserByUsername = await UserModel.findOne({ username });
+    const existingUserByUsername = await UserModel.findOne({
+      username: new RegExp(`^${escapeRegex(username)}$`, "i"),
+    });
 
     if (existingUserByUsername) {
       if (existingUserByUsername.isVerified) {
@@ -91,6 +94,14 @@ export async function POST(request: Request) {
 
     let user;
     let isNewUser = false;
+    let previousUnverifiedState: {
+      username: string;
+      password: string;
+      verifyCode?: string;
+      verifyCodeExpiry?: Date;
+      verifyAttempts: number;
+      verifyCodeLockUntil?: Date;
+    } | null = null;
 
     if (existingUserByEmail) {
       if (existingUserByEmail.isVerified) {
@@ -126,6 +137,15 @@ export async function POST(request: Request) {
         );
       }
 
+      previousUnverifiedState = {
+        username: existingUserByEmail.username,
+        password: existingUserByEmail.password,
+        verifyCode: existingUserByEmail.verifyCode,
+        verifyCodeExpiry: existingUserByEmail.verifyCodeExpiry,
+        verifyAttempts: existingUserByEmail.verifyAttempts,
+        verifyCodeLockUntil: existingUserByEmail.verifyCodeLockUntil,
+      };
+
       existingUserByEmail.username = username;
       existingUserByEmail.password = hashedPassword;
       existingUserByEmail.verifyCode = verifyCode;
@@ -157,6 +177,14 @@ export async function POST(request: Request) {
     if (!emailResponse.success) {
       if (isNewUser) {
         await UserModel.deleteOne({ _id: user._id });
+      } else if (previousUnverifiedState) {
+        user.username = previousUnverifiedState.username;
+        user.password = previousUnverifiedState.password;
+        user.verifyCode = previousUnverifiedState.verifyCode;
+        user.verifyCodeExpiry = previousUnverifiedState.verifyCodeExpiry;
+        user.verifyAttempts = previousUnverifiedState.verifyAttempts;
+        user.verifyCodeLockUntil = previousUnverifiedState.verifyCodeLockUntil;
+        await user.save();
       }
       return NextResponse.json(
         { success: false, message: emailResponse.message },
