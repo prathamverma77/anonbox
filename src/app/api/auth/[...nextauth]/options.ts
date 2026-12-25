@@ -46,13 +46,13 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        if (!user.isVerified) {
-          throw new Error("Please verify your account before signing in");
-        }
-
         const isPasswordCorrect = await bcrypt.compare(password, user.password);
         if (!isPasswordCorrect) {
           return null;
+        }
+
+        if (!user.isVerified) {
+          throw new Error("Please verify your account before signing in");
         }
 
         return {
