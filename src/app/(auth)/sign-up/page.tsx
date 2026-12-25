@@ -44,9 +44,7 @@ export default function SignUpForm() {
   });
 
   useEffect(() => {
-    const trimmed = debouncedUsername.trim();
-
-    if (!trimmed || !/^[a-zA-Z0-9_]{2,20}$/.test(trimmed)) {
+    if (!debouncedUsername || !/^[a-zA-Z0-9_]{2,20}$/.test(debouncedUsername)) {
       return;
     }
 
@@ -55,7 +53,9 @@ export default function SignUpForm() {
     const checkUsernameUnique = async () => {
       try {
         const response = await axios.get<ApiResponse>(
-          `/api/check-username-unique?username=${encodeURIComponent(trimmed)}`,
+          `/api/check-username-unique?username=${encodeURIComponent(
+            debouncedUsername
+          )}`,
           { signal: controller.signal }
         );
         setUsernameMessage(response.data.message);
@@ -125,14 +125,13 @@ export default function SignUpForm() {
                     {...field}
                     onChange={(e) => {
                       const val = e.target.value;
-                      const trimmed = val.trim();
                       field.onChange(e);
                       setUsername(val);
-                      if (!trimmed) {
+                      if (!val) {
                         setUsernameMessage('');
                         setIsUsernameAvailable(null);
                         setIsCheckingUsername(false);
-                      } else if (!/^[a-zA-Z0-9_]{2,20}$/.test(trimmed)) {
+                      } else if (!/^[a-zA-Z0-9_]{2,20}$/.test(val)) {
                         setUsernameMessage(
                           'Username must be 2–20 characters (letters, numbers, underscores)'
                         );
