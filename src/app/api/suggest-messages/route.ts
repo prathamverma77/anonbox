@@ -2,8 +2,6 @@ import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
-export const runtime = "edge";
-
 const SUGGEST_RATE_LIMIT = { limit: 10, windowMs: 60 * 1000 };
 
 export async function POST(req: Request) {
