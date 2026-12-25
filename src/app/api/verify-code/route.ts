@@ -5,6 +5,7 @@ import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 import { verifySchema } from "@/schemas/verifySchema";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { escapeRegex } from "@/lib/utils";
 
 const MAX_VERIFY_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
@@ -77,7 +78,9 @@ export async function POST(request: Request) {
 
     await dbConnect();
 
-    const user = await UserModel.findOne({ username: decodedUsername });
+    const user = await UserModel.findOne({
+      username: new RegExp(`^${escapeRegex(decodedUsername)}$`, "i"),
+    });
     if (!user) {
       return NextResponse.json(
         { success: false, message: "User not found" },
