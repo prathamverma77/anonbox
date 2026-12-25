@@ -4,16 +4,13 @@ import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 import { messageSchema } from "@/schemas/messageSchema";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { escapeRegex } from "@/lib/utils";
 
 const SEND_MESSAGE_RATE_LIMIT = { limit: 15, windowMs: 60 * 1000 };
 
 const sendMessageSchema = messageSchema.extend({
   username: z.string().trim().min(1, "Username is required"),
 });
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 export async function POST(request: Request) {
   try {
