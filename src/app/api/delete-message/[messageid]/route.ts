@@ -18,6 +18,13 @@ export async function DELETE(
     );
   }
 
+  if (!mongoose.isValidObjectId(user._id)) {
+    return Response.json(
+      { success: false, message: 'Invalid user ID' },
+      { status: 400 }
+    );
+  }
+
   const { messageid } = await context.params;
   if (!mongoose.isValidObjectId(messageid)) {
     return Response.json(
