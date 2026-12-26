@@ -1,5 +1,7 @@
 # 04 — Frontend & UI Bugs
 
+> **Status: ✅ Resolved.** All items (`UI-01` through `UI-11`) are implemented and verified. In addition, the UI was updated to a compact, single-screen **neutral light gray & dark forest-green** flat palette (zero gradients), with global `cursor: pointer` on enabled buttons/switches, relevant input placeholders, a bold global footer linking to `https://pratham-portfolio-sooty.vercel.app/`, lazy `useState` autoplay initialization, `requestAnimationFrame` carousel listener init, raw username regex validation (catches trailing spaces), and `session?.user?._id`-scoped dashboard fetching.
+
 Every page, layout, and component bug with exact fixes.
 
 ---
