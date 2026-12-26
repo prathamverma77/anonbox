@@ -60,6 +60,8 @@ export async function POST(request: Request) {
       username: new RegExp(`^${escapeRegex(username)}$`, "i"),
     });
 
+    let expiredUsernameOwnerId: string | null = null;
+
     if (existingUserByUsername) {
       if (existingUserByUsername.isVerified) {
         return NextResponse.json(
@@ -83,26 +85,11 @@ export async function POST(request: Request) {
           );
         }
 
-        await UserModel.deleteOne({ _id: existingUserByUsername._id });
+        expiredUsernameOwnerId = String(existingUserByUsername._id);
       }
     }
 
     const existingUserByEmail = await UserModel.findOne({ email });
-    const verifyCode = crypto.randomInt(100000, 1000000).toString();
-    const verifyCodeExpiry = new Date(Date.now() + VERIFY_CODE_TTL_MS);
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    let user;
-    let isNewUser = false;
-    let previousUnverifiedState: {
-      username: string;
-      password: string;
-      verifyCode?: string;
-      verifyCodeExpiry?: Date;
-      verifyAttempts: number;
-      verifyCodeLockUntil?: Date;
-    } | null = null;
-
     if (existingUserByEmail) {
       if (existingUserByEmail.isVerified) {
         return NextResponse.json(
@@ -136,7 +123,28 @@ export async function POST(request: Request) {
           }
         );
       }
+    }
 
+    if (expiredUsernameOwnerId) {
+      await UserModel.deleteOne({ _id: expiredUsernameOwnerId });
+    }
+
+    const verifyCode = crypto.randomInt(100000, 1000000).toString();
+    const verifyCodeExpiry = new Date(Date.now() + VERIFY_CODE_TTL_MS);
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    let user;
+    let isNewUser = false;
+    let previousUnverifiedState: {
+      username: string;
+      password: string;
+      verifyCode?: string;
+      verifyCodeExpiry?: Date;
+      verifyAttempts: number;
+      verifyCodeLockUntil?: Date;
+    } | null = null;
+
+    if (existingUserByEmail) {
       previousUnverifiedState = {
         username: existingUserByEmail.username,
         password: existingUserByEmail.password,
