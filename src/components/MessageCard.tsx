@@ -27,9 +27,13 @@ type MessageCardProps = {
 };
 
 export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = async (
+    event: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    event.preventDefault();
     if (isDeleting) return;
     setIsDeleting(true);
 
@@ -40,6 +44,7 @@ export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
       );
 
       toast.success(response.data.message || 'Message deleted');
+      setIsOpen(false);
       onMessageDelete(messageId);
     } catch (error) {
       const axiosError = error as AxiosError<ApiResponse>;
@@ -59,7 +64,12 @@ export function MessageCard({ message, onMessageDelete }: MessageCardProps) {
             {message.content}
           </CardTitle>
 
-          <AlertDialog>
+          <AlertDialog
+            open={isOpen}
+            onOpenChange={(nextOpen) => {
+              if (!isDeleting) setIsOpen(nextOpen);
+            }}
+          >
             <AlertDialogTrigger asChild>
               <Button
                 variant="destructive"
