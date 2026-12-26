@@ -1,5 +1,7 @@
 # 03 — Backend API & Database Bugs
 
+> **Status: ✅ Resolved.** All backend, schema, model, email, and API route fixes (`DB-01` through `API-09`) are implemented and verified. Subsequent follow-ups also added shared `escapeRegex()` in `src/lib/utils.ts` for consistent case-insensitive username matching, rollback on email failure for existing unverified accounts, password-first auth checking, `user._id` `ObjectId` validation in `delete-message`, and Node.js runtime streaming for `suggest-messages`. *(Adding a required `usernameLower` field in `User.ts` remains intentionally deferred until a DB backfill migration is needed.)*
+
 Complete file-by-file breakdown of every backend file, with ready-to-paste fixes.
 
 ---
