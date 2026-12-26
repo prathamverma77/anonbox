@@ -1,6 +1,8 @@
 # 02 — TypeScript, Build & Dependency Errors
 
-> Note: Because `node_modules/` was missing during the audit, these issues were identified via static inspection against the exact dependency versions in `package.json`. After running `npm install`, run `npx tsc --noEmit`, `npm run lint`, and `npm run build` to catch any additional compiler messages.
+> **Status: ✅ Resolved.** All TypeScript, config, proxy, Zod v4, and unused-dependency fixes have been applied, packages updated (`next@16.5.3`, `react@19.3.1`, `eslint-config-next@16.5.3`), and `export const runtime = "edge";` removed from `/api/suggest-messages` (deprecated in Next.js 16.5.3). Verified with `npm run typecheck` (0 errors), `npm run lint` (0 errors, 2 harmless RHF `watch()` warnings), and `next build --webpack` (0 errors, 0 warnings).
+
+> *Original audit note:* Because `node_modules/` was missing during the audit, these issues were identified via static inspection against the exact dependency versions in `package.json`.
 
 ---
 
