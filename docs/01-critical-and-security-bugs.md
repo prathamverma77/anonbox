@@ -1,5 +1,9 @@
 # 01 — Critical & Security Bugs
 
+> **Status: ✅ Resolved.** All items (`SEC-01` through `SEC-11`) have been implemented and verified (`typecheck`, `lint`, and `next build --webpack` passing with 0 errors). Follow-up hardening also unified case-insensitive `escapeRegex()` across all username routes, added rollback for existing unverified users on email failure, and moved password verification ahead of the `isVerified` check in `authorize()`.
+>
+> *Production note:* `src/lib/rateLimit.ts` currently uses an in-memory `Map`; swap for Upstash Redis (`@upstash/ratelimit`) for strict global rate limiting across multiple Vercel instances.
+
 Fixes are ordered by risk. Address all **Critical** items before deploying or sharing the live URL.
 
 ---
