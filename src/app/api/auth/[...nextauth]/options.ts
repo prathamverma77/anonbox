@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 import { signInSchema } from "@/schemas/signInSchema";
+import { escapeRegex } from "@/lib/utils";
 
 const nextAuthSecret = process.env.NEXTAUTH_SECRET;
 if (process.env.NODE_ENV === "production" && !nextAuthSecret) {
@@ -38,7 +39,7 @@ export const authOptions: NextAuthOptions = {
         const user = await UserModel.findOne({
           $or: [
             { email: identifier.toLowerCase() },
-            { username: identifier },
+            { username: new RegExp(`^${escapeRegex(identifier)}$`, "i") },
           ],
         });
 
