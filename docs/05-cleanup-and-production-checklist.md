@@ -1,5 +1,7 @@
 # 05 — Cleanup & Production Checklist
 
+> **Status: ✅ Code & Build Cleanup Completed.** Only manual production deployment, live E2E smoke testing, and optional future enhancements (Upstash Redis, automated tests, moving folder out of OneDrive) remain.
+
 ---
 
 ## Dead Files to Delete or Rename
@@ -90,19 +92,20 @@ Current `README.md` issues:
 
 Run these in order inside `anonbox/` as you apply fixes:
 
-- [ ] `npm install` (restore missing `node_modules`)
-- [ ] Apply **Critical & Security** fixes (`01-critical-and-security-bugs.md`)
-- [ ] Fix **`next-auth.d.ts`**, **`next.config.ts`**, and strict TS errors (`02-typescript-and-build-errors.md`)
-- [ ] Rename `src/middleware.ts` → `src/proxy.ts` and `singInSchema.ts` → `signInSchema.ts`
-- [ ] Apply **Backend API** fixes (`03-backend-api-bugs.md`)
-- [ ] Apply **Frontend & UI** fixes (`04-frontend-and-ui-bugs.md`)
-- [ ] Remove dead files and unused dependencies
-- [ ] Create `.env.example` and add `NEXTAUTH_URL`
-- [ ] Update `README.md`
-- [ ] Run `npx tsc --noEmit` → expect **0 errors**
-- [ ] Run `npm run lint` → expect **0 errors**
-- [ ] Run `npm run build` → expect **clean production build**
-- [ ] Manually test end-to-end:
+- [x] `npm install` (restore missing `node_modules`) & update compatible/same-major packages
+- [x] Apply **Critical & Security** fixes (`01-critical-and-security-bugs.md`)
+- [x] Fix **`next-auth.d.ts`**, **`next.config.ts`**, and strict TS errors (`02-typescript-and-build-errors.md`)
+- [x] Rename `src/middleware.ts` → `src/proxy.ts` and `singInSchema.ts` → `signInSchema.ts`
+- [x] Apply **Backend API** fixes (`03-backend-api-bugs.md`)
+- [x] Apply **Frontend & UI** fixes (`04-frontend-and-ui-bugs.md`)
+- [x] Remove dead files and unused dependencies
+- [x] Create `.env.example` (tracked via `!.env.example` in `.gitignore`) and document `NEXTAUTH_URL`
+- [x] Update `README.md`, `docs/HLD.md`, and `docs/LLD.md`
+- [x] Run `npm run typecheck` (`tsc --noEmit`) → **0 errors**
+- [x] Run `npm run lint` (`eslint`) → **0 errors** *(2 harmless RHF `watch()` warnings)*
+- [x] Run `next build --webpack` → **clean production build (0 errors, 0 warnings, 14/14 static pages)**
+- [ ] Deploy manually to Vercel (`npx vercel --prod` or Dashboard) & verify all env vars
+- [ ] Manually test end-to-end on the live URL:
   - [ ] Sign up (verify username check, duplicate username, unverified email, email delivery)
   - [ ] Verify code (invalid code, expired code, valid code, URL-encoded username)
   - [ ] Sign in (wrong password, unverified account, valid account, case-insensitive email)
