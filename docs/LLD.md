@@ -147,7 +147,7 @@ Extends `next-auth` (`User`, `Session`) and `next-auth/jwt` (`JWT`) with `_id?: 
 - **`authorize(credentials)` steps:**
   1. Validate with `signInSchema.safeParse(credentials)`; return `null` on invalid shape.
   2. Trim `identifier`; connect via `dbConnect()` (throws generic `"Unable to sign in right now. Please try again."` on DB failure).
-  3. Find user matching `{ email: identifier.toLowerCase() }` OR `{ username: identifier }`.
+  3. Find user matching `{ email: identifier.toLowerCase() }` OR case-insensitive `{ username: new RegExp("^" + escapeRegex(identifier) + "$", "i") }`.
   4. If missing → `return null`.
   5. Compare password with `bcrypt.compare` **first**; if false → `return null` (prevents unverified-account enumeration).
   6. If `!user.isVerified` → `throw new Error("Please verify your account before signing in")`.
@@ -183,7 +183,7 @@ Exported function `proxy(request: NextRequest)` (Next.js 16 convention).
 
 ### 5.3 `src/lib/utils.ts`
 - `cn(...inputs)`: merges Tailwind classes with `clsx` + `tailwind-merge`.
-- `escapeRegex(value)`: escapes regex metacharacters (`[.*+?^${}()|[\]\\]`) for safe case-insensitive username queries across `sign-up`, `check-username-unique`, `verify-code`, and `send-message`.
+- `escapeRegex(value)`: escapes regex metacharacters (`[.*+?^${}()|[\]\\]`) for safe case-insensitive username queries across `sign-up`, `check-username-unique`, `verify-code`, `send-message`, and NextAuth `options.ts`.
 
 ### 5.4 `src/lib/nodemailer.ts`
 - `getTransporter()` checks `process.env.EMAIL_USER` and `process.env.EMAIL_PASS` lazily at send time and returns a Gmail SMTP Nodemailer transporter.
@@ -213,7 +213,7 @@ All standard JSON responses follow `ApiResponse` (`{ success: boolean; message: 
 | --- | :---: | :---: | --- | --- |
 | `/api/auth/[...nextauth]` | GET / POST | Public | NextAuth params / credentials | Delegates to `NextAuth(authOptions)`. |
 | `/api/check-username-unique` | GET | Public | Query: `username` | Validates with `usernameValidation` **before** `dbConnect()`. Case-insensitive lookup via `escapeRegex`. Treats verified **or** unexpired unverified users as taken. `200` unique, `400` invalid query, `409` taken, `500` server error. |
-| `/api/sign-up` | POST | Public | Body: `{ username, email, password }` | Rate limit → safe JSON → `signUpSchema` → normalize `username.trim()`, `email.trim().toLowerCase()`. Case-insensitive username lookup via `escapeRegex`. Blocks verified username/email (`409`) and active unverified username owned by another email (`409`); deletes expired unverified owner. Respects `verifyCodeLockUntil` (`429`). Generates CSPRNG OTP (`crypto.randomInt(100000, 1000000)`, +1h expiry), hashes password (bcrypt cost 10). Snapshots existing unverified user fields before overwrite. On email failure (`500`): deletes new user or restores previous unverified state. Handles Mongo `11000` (`409`). Returns `201`. |
+| `/api/sign-up` | POST | Public | Body: `{ username, email, password }` | Rate limit → safe JSON → `signUpSchema` → normalize `username.trim()`, `email.trim().toLowerCase()`. Case-insensitive username lookup via `escapeRegex`. Blocks verified username/email (`409`) and active unverified username owned by another email (`409`). Validates existing email (verified `409`, locked `429`) **before** deleting any expired unverified username owner. Generates CSPRNG OTP (`crypto.randomInt(100000, 1000000)`, +1h expiry), hashes password (bcrypt cost 10). Snapshots existing unverified user fields before overwrite. On email failure (`500`): deletes new user or restores previous unverified state. Handles Mongo `11000` (`409`). Returns `201`. |
 | `/api/verify-code` | POST | Public | Body: `{ username, code }` | Rate limit → safe JSON → `verifySchema` + `username` → safe `decodeURIComponent`. Case-insensitive lookup via `escapeRegex`. Checks user exists (`404`), not verified (`400`), not locked (`429`), OTP present & unexpired (`400`). Compares OTP with `crypto.timingSafeEqual`. On mismatch increments `verifyAttempts`; on 5th fail clears OTP & locks for 15m (`429`). On match verifies account & clears OTP fields (`200`). |
 | `/api/send-message` | POST | Public | Body: `{ username, content }` | Rate limit → safe JSON → `messageSchema` + `username`. Case-insensitive lookup via shared `escapeRegex` + requires `isVerified: true`. Checks user exists (`404`) and `isAcceptingMessages` (`403`). Atomically pushes raw trimmed text via `$push` (`201`). |
 | `/api/get-messages` | GET | Session | Cookie session | Checks `session.user._id` (`401`) and `isValidObjectId` (`400`). Queries `.lean()`, sorts newest first by `createdAt`, serializes to `Message[]`. `404` if user missing, `200` with `messages`. |
@@ -240,7 +240,7 @@ Theme: flat **neutral light gray** canvas (`oklch(0.935 0.004 250)`), crisp whit
 | `/dashboard` | Client | `useSession` (effect keyed on `session?.user?._id`), `defaultValues: { acceptMessages: false }`, controlled Radix `<Switch>` (no `register()`), `status === 'loading'` spinner, `try/catch` clipboard copy with `readOnly` encoded link input, refresh button with `aria-label` + disabled lock. |
 | `/u/[username]` | Client | `react-hook-form` + `messageSchema`; safe `decodeURIComponent`, checks `res.ok && res.body` on `/api/suggest-messages`, streaming `TextDecoder({ stream: true })`, wrapped suggestion buttons (`whitespace-normal h-auto`), `{ shouldValidate: true }` autofill, clear character-range placeholder. |
 | `Navbar.tsx` | Client | Compact single-row white bar, `<Link href="/">` logo, grouped Dashboard + Logout (`callbackUrl: '/'`) when signed in, Sign Up + Login when signed out. |
-| `MessageCard.tsx` | Client | Theme-aligned card, `break-words min-w-0`, Radix `AlertDialog` with `isDeleting` lock/spinner, `aria-label="Delete message"`. |
+| `MessageCard.tsx` | Client | Theme-aligned card, `break-words min-w-0`, controlled Radix `AlertDialog` (`event.preventDefault()` keeps modal open until `DELETE` succeeds with `isDeleting` lock/spinner), `aria-label="Delete message"`. |
 | `ui/carousel.tsx` | Client | Defers initial `onSelect(api)` with `requestAnimationFrame` and cleans up both `reInit` and `select` listeners. |
 | `ui/button.tsx` | Client | Includes `cursor-pointer` on button variants. |
 
@@ -257,7 +257,7 @@ Theme: flat **neutral light gray** canvas (`oklch(0.935 0.004 250)`), crisp whit
 | Email failure on sign-up | `sign-up` | Deletes new user **or** restores previous unverified user fields → `500` |
 | Wrong password on unverified user | `options.ts` | Checked before `isVerified` → returns generic `CredentialsSignin` (no enumeration) |
 | Malformed URL-encoded username | `verify-code`, verify/sender pages | `decodeURIComponent` wrapped in `try/catch` → `400` / safe fallback |
-| Regex injection / ReDoS | `sign-up`, `verify-code`, `check-username-unique`, `send-message` | Shared `escapeRegex()` (`src/lib/utils.ts`) neutralizes metacharacters |
+| Regex injection / ReDoS | `sign-up`, `verify-code`, `check-username-unique`, `send-message`, `options.ts` | Shared `escapeRegex()` (`src/lib/utils.ts`) neutralizes metacharacters |
 | Brute-force OTP guessing | `verify-code` | IP rate limit + DB lockout after 5 fails (`429` + `Retry-After`) |
 | Missing `MONGODB_URI` / DB outage | `dbConnect.ts` | Throws cleanly (no `process.exit(1)`) → routes return `500` |
 | Missing `EMAIL_USER` / `EMAIL_PASS` | `nodemailer.ts` | Throws inside `getTransporter()` → caught by `sendVerificationEmail` → `500` |
