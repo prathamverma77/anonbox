@@ -1,3 +1,5 @@
+// Route guard (Next.js 16 proxy): redirects unauthenticated users off /dashboard
+// and logged-in users away from auth pages using the NextAuth JWT token.
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
