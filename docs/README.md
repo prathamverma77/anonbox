@@ -42,13 +42,16 @@
 | **Total** | **6** | **18** | **29** | **21** | **74** |
 
 ### Follow-Up Fixes Applied After Initial Audit
-- Shared `escapeRegex()` helper in `src/lib/utils.ts` and case-insensitive username matching across `sign-up`, `check-username-unique`, `verify-code`, and `send-message`.
+- Shared `escapeRegex()` helper in `src/lib/utils.ts` and case-insensitive username matching across `sign-up`, `check-username-unique`, `verify-code`, `send-message`, and NextAuth `options.ts`.
+- Deferred deletion of expired unverified username owners in `sign-up` until after `existingUserByEmail` validation (prevents side-effect deletes on rejected `409`/`429` requests).
+- Controlled delete confirmation dialog in `MessageCard.tsx` (`event.preventDefault()` keeps the dialog open with `"Deleting..."` spinner until `DELETE` resolves).
 - Rollback of existing unverified user fields in `sign-up` when `sendVerificationEmail()` fails.
 - Password-first verification in NextAuth `authorize()` to prevent unverified-account enumeration.
 - Removed deprecated `export const runtime = "edge";` from `/api/suggest-messages` (Node.js streaming).
 - Fixed trailing-space live username validation on `/sign-up` and scoped dashboard `useEffect` dependency to `session?.user?._id`.
 - Added `mongoose.isValidObjectId(user._id)` check in `/api/delete-message/[messageid]`.
 - Redesigned UI to a compact single-screen neutral light gray & dark forest-green flat palette with `cursor-pointer`, input placeholders, and bold footer portfolio link.
+- Added concise 1–2 line summary header comments to the 22 main source files.
 - Deleted temporary `AGENTS.md`.
 
 ---
