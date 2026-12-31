@@ -1,3 +1,4 @@
+// Mongoose User model with embedded anonymous messages, OTP lockout fields, and a 24h TTL cleanup index for unverified accounts.
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface Message extends Document {
