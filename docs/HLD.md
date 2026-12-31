@@ -137,7 +137,7 @@ sequenceDiagram
 
     U->>Auth: Sign in (identifier + password)
     Auth->>Auth: Validate with signInSchema
-    Auth->>DB: Find by lowercased email OR username
+    Auth->>DB: Find by lowercased email OR case-insensitive username (escapeRegex)
     Auth->>Auth: bcrypt.compare FIRST, then require isVerified
     Auth-->>U: Set HTTP-only NextAuth JWT cookie
 
