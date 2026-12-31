@@ -1,3 +1,4 @@
+// POST /api/send-message: rate-limited public endpoint that validates content and atomically pushes an anonymous message to a verified, accepting user.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import dbConnect from "@/lib/dbConnect";
