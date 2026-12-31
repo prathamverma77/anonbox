@@ -1,3 +1,4 @@
+// POST /api/suggest-messages: rate-limited endpoint that streams 3 Groq-generated anonymous question prompts separated by "||".
 import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
