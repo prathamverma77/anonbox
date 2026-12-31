@@ -1,5 +1,6 @@
 'use client';
 
+// Sign-up page: registration form with debounced live username availability check, then redirects to /verify/[username].
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
