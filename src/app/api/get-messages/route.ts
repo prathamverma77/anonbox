@@ -1,3 +1,4 @@
+// GET /api/get-messages: returns the signed-in user's anonymous messages sorted newest first as serialized Message DTOs.
 import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
