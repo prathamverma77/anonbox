@@ -1,5 +1,6 @@
 'use client';
 
+// Landing page: compact hero with session-aware CTAs and an autoplaying demo message carousel.
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
