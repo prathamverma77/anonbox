@@ -1,3 +1,4 @@
+// Singleton MongoDB connector using globalThis so dev HMR and serverless warm starts reuse one connection.
 import mongoose from "mongoose";
 
 interface MongooseCache {
