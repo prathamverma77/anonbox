@@ -1,5 +1,6 @@
 'use client';
 
+// Top navigation bar: shows brand link, auth actions when logged out, and greeting/Dashboard/Logout when signed in.
 import React from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
