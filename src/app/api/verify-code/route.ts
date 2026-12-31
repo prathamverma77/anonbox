@@ -1,3 +1,4 @@
+// POST /api/verify-code: verifies a user's 6-digit OTP using timing-safe comparison with expiry checks and a 5-attempt lockout.
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
