@@ -1,5 +1,6 @@
 'use client';
 
+// Dashboard message card: displays a received message, timestamp, and confirmation dialog to delete it.
 import React, { useState } from 'react';
 import axios, { AxiosError } from 'axios';
 import dayjs from 'dayjs';
