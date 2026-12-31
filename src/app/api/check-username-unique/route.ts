@@ -1,3 +1,4 @@
+// GET /api/check-username-unique: validates format and checks case-insensitively if a username is taken by a verified or unexpired unverified user.
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
