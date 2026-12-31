@@ -1,3 +1,4 @@
+// DELETE /api/delete-message/[messageid]: authenticated endpoint that validates ObjectIds and pulls a single message from the user's inbox.
 import UserModel from '@/model/User';
 import { getServerSession } from 'next-auth';
 import dbConnect from '@/lib/dbConnect';
