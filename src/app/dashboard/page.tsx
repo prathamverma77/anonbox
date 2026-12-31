@@ -1,5 +1,6 @@
 'use client';
 
+// Authenticated dashboard: shows the user's shareable /u/<username> link, accept-messages toggle, refresh, and message list.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
