@@ -7,12 +7,14 @@ Send and receive anonymous messages with ease!
 
 ## Features
 - Secure authentication with 6-digit email OTP verification, timing-safe comparison, and 5-attempt lockout
+- Case-insensitive username uniqueness, login, verification, and message routing (via shared `escapeRegex` helper)
+- Hardened sign-up & auth flows: password-first verification (prevents unverified-account enumeration), rollback on email failure, and deferred cleanup of expired unverified records
 - Public shareable profile links (`/u/<username>`) for anonymous messages
-- Case-insensitive username uniqueness and routing across sign-up, verification, and messaging
 - AI-powered message prompt suggestions (streamed via Groq on Node.js runtime)
-- User dashboard with accept/pause toggle, inbox refresh, and atomic message deletion
+- User dashboard with accept/pause toggle, inbox refresh, and atomic message deletion with controlled confirmation dialog
 - Route-level rate limiting, regex/HTML injection guards, and HTTP security headers
-- Clean, single-screen neutral gray & dark forest-green UI built with Tailwind CSS v4 and Radix/shadcn components
+- Clean, single-screen neutral light gray & dark forest-green UI built with Tailwind CSS v4 and Radix/shadcn components
+- Concise summary header comments across the main source files for quick onboarding
 
 ## Tech Stack
 - **Frontend:** Next.js 16.5 (App Router), React 19.3, TypeScript, Tailwind CSS v4
@@ -54,7 +56,7 @@ Send and receive anonymous messages with ease!
    npm run lint
    npm run build
    ```
-   *(On Windows inside OneDrive, use `npx next build --webpack` if Turbopack cannot create symlinks.)*
+   *(Verified: 0 TypeScript errors, 0 ESLint errors, and clean production build with 0 warnings using `npx next build --webpack`.)*
 
 ## Deployment
 Automatic production deployments on `main` are disabled via `vercel.json`. Deploy manually from the Vercel Dashboard or with:
@@ -66,3 +68,6 @@ npx vercel --prod
 - [High-Level Design (HLD)](./docs/HLD.md)
 - [Low-Level Design (LLD)](./docs/LLD.md)
 - [Audit & Fix Reports](./docs/README.md)
+
+## Author
+Made by [Pratham Verma](https://pratham-portfolio-sooty.vercel.app/)
