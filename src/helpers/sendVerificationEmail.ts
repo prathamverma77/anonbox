@@ -1,3 +1,4 @@
+// Sends the 6-digit account verification OTP email (escaped HTML + plain-text fallback) via Gmail SMTP.
 import { getTransporter } from "@/lib/nodemailer";
 import { ApiResponse } from "@/types/ApiResponse";
 
