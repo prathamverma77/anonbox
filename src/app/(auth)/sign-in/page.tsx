@@ -1,5 +1,6 @@
 'use client';
 
+// Sign-in page: authenticates with email or username and password via NextAuth Credentials provider.
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
