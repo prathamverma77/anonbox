@@ -1,5 +1,6 @@
 'use client';
 
+// Verification page (/verify/[username]): submits the 6-digit email OTP to activate the user's account.
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
