@@ -1,3 +1,4 @@
+// POST /api/sign-up: validates input, handles username/email collisions, stores hashed password + CSPRNG OTP, and emails the verification code (rolls back on email failure).
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
