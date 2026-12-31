@@ -1,3 +1,4 @@
+// Root layout: wires up fonts, NextAuth SessionProvider, global Navbar, Footer, and a single ToastContainer.
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
