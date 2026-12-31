@@ -1,5 +1,6 @@
 'use client';
 
+// Public sender page (/u/[username]): lets anyone submit an anonymous message or autofill streamed AI prompt suggestions.
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
