@@ -1,3 +1,4 @@
+// GET/POST /api/accept-messages: reads or updates whether the signed-in user is currently accepting new anonymous messages.
 import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
